@@ -7,78 +7,50 @@ description: Configure an npm/Node.js project to use Chainguard Libraries for ha
 
 Chainguard Libraries provides hardened npm packages with reduced CVE exposure. Packages are distributed via a private npm-compatible registry that requires an auth token.
 
-## Step 1: Configure npm (recommended)
-
-The fastest path is `chainctl auth configure-npm`, which writes a project-level `.npmrc` for you using your current Chainguard session:
+## Step 1: Generate a Libraries Token
 
 ```bash
-chainctl auth configure-npm
+chainctl libraries token javascript
 ```
 
-The session token expires within the hour, and the command prints when. Re-run it after that. It creates no long-lived credential, so it works for users who can only pull, and in CI after an OIDC login (see [CI/CD Configuration](#cicd-configuration)).
+Copy the token.
 
-For environments that can't log in to Chainguard (build servers, CI without OIDC), request a long-lived pull token instead:
+## Step 2: Configure npm
 
-```bash
-# Writes .npmrc with basic-auth credentials backed by a pull token
-chainctl auth configure-npm --pull-token
-
-# Optional: scope the pull token to a specific organization and lifetime
-chainctl auth configure-npm --pull-token --parent=my-org --ttl=24h
-```
-
-`--pull-token` accepts the same options as `chainctl auth pull-token create`, and setting any of them implies `--pull-token`:
-- `--ttl=24h` — token lifetime (default 30 days; max `8760h` / 1 year, `720h` on Starter, `168h` on Team).
-- `--parent=my-org` — issue the pull token under a specific organization.
-- `--name=my-ci-token` — label the pull token for easier identification later.
-
-Each run with `--pull-token` creates a new pull token, which needs permission to create identities in the organization. A Starter organization holds at most 5 unexpired pull tokens, and each run uses one until it expires; `chainctl auth pull-token list` shows them.
-
-## Step 1b (alternative): Mint a raw pull token
-
-If you need the bare token (e.g., to inject into a `.npmrc` template or another tool), create one directly:
-
-```bash
-chainctl auth pull-token create --repository=javascript
-```
-
-A pull token is an identity ID and a token, and the registry accepts it only as Basic auth (`<identity-id>:<token>`), which npm reads from `_auth` as base64. Export it for use in templated config:
-
-```bash
-eval "$(chainctl auth pull-token create --repository=javascript --ttl=24h -o env)"
-export CHAINGUARD_LIBRARIES_JS_AUTH=$(printf '%s:%s' "${CHAINGUARD_JAVASCRIPT_IDENTITY_ID}" "${CHAINGUARD_JAVASCRIPT_TOKEN}" | base64 | tr -d '\n')
-```
-
-## Step 2: Manual npm config (if not using `configure-npm`)
-
-Set the Chainguard registry and auth token:
+Set the Chainguard registry and auth token for the `@chainguard` scope (or the full registry, depending on your setup):
 
 ```bash
 # Configure the registry endpoint
-npm config set registry https://libraries.cgr.dev/javascript/
+npm config set registry https://libraries.cgr.dev/js/
 
-# Set the pull token as Basic auth
-npm config set //libraries.cgr.dev/javascript/:_auth ${CHAINGUARD_LIBRARIES_JS_AUTH}
+# Set the auth token
+npm config set //libraries.cgr.dev/js/:_authToken ${CHAINGUARD_LIBRARIES_JS_TOKEN}
 ```
 
 Or add a `.npmrc` file to your project root (do NOT commit the token — use an env var):
 
 ```ini
-registry=https://libraries.cgr.dev/javascript/
-//libraries.cgr.dev/javascript/:_auth=${CHAINGUARD_LIBRARIES_JS_AUTH}
+registry=https://libraries.cgr.dev/js/
+//libraries.cgr.dev/js/:_authToken=${CHAINGUARD_LIBRARIES_JS_TOKEN}
+```
+
+Export your token:
+
+```bash
+export CHAINGUARD_LIBRARIES_JS_TOKEN=$(chainctl libraries token javascript)
 ```
 
 ## Step 3: Configure Yarn (v1 / Classic)
 
 ```bash
-yarn config set registry https://libraries.cgr.dev/javascript/
+yarn config set registry https://libraries.cgr.dev/js/
 ```
 
 Add to `.yarnrc`:
 
 ```
-registry "https://libraries.cgr.dev/javascript/"
-//libraries.cgr.dev/javascript/:_auth ${CHAINGUARD_LIBRARIES_JS_AUTH}
+registry "https://libraries.cgr.dev/js/"
+//libraries.cgr.dev/js/:_authToken ${CHAINGUARD_LIBRARIES_JS_TOKEN}
 ```
 
 ## Step 4: Configure Yarn (v2+ / Berry) or pnpm
@@ -86,15 +58,15 @@ registry "https://libraries.cgr.dev/javascript/"
 Add to `.yarnrc.yml`:
 
 ```yaml
-npmRegistryServer: "https://libraries.cgr.dev/javascript/"
-npmAuthIdent: "${CHAINGUARD_LIBRARIES_JS_AUTH}"
+npmRegistryServer: "https://libraries.cgr.dev/js/"
+npmAuthToken: "${CHAINGUARD_LIBRARIES_JS_TOKEN}"
 ```
 
 Add to `.npmrc` for pnpm:
 
 ```ini
-registry=https://libraries.cgr.dev/javascript/
-//libraries.cgr.dev/javascript/:_auth=${CHAINGUARD_LIBRARIES_JS_AUTH}
+registry=https://libraries.cgr.dev/js/
+//libraries.cgr.dev/js/:_authToken=${CHAINGUARD_LIBRARIES_JS_TOKEN}
 ```
 
 ## Step 5: Verify
@@ -109,28 +81,18 @@ pnpm install
 
 ## CI/CD Configuration
 
-In GitHub Actions, log in with an [assumable identity](https://edu.chainguard.dev/chainguard/administration/assumable-ids/) through OIDC, then write `.npmrc` from that session. Nothing outlives the job, and no pull token is created:
+In GitHub Actions:
 
 ```yaml
-permissions:
-  id-token: write # federate with Chainguard through GitHub OIDC
-
-steps:
-  - uses: chainguard-dev/setup-chainctl@v0.5.1
-    with:
-      identity: <your-identity-id>
-
-  - name: Configure npm for Chainguard Libraries
-    run: chainctl auth configure-npm
-
-  - run: npm ci
+- name: Set Chainguard Libraries token
+  run: echo "CHAINGUARD_LIBRARIES_JS_TOKEN=$(chainctl libraries token javascript)" >> $GITHUB_ENV
 ```
 
-Or, for CI without OIDC, store the base64 of `<identity-id>:<token>` from a pull token (see Step 1b) as a secret, and reference it from the `.npmrc` `_auth` entry:
+Or use a pre-configured secret:
 
 ```yaml
 env:
-  CHAINGUARD_LIBRARIES_JS_AUTH: ${{ secrets.CHAINGUARD_LIBRARIES_JS_AUTH }}
+  CHAINGUARD_LIBRARIES_JS_TOKEN: ${{ secrets.CHAINGUARD_LIBRARIES_JS_TOKEN }}
 ```
 
 ## Notes
@@ -138,4 +100,4 @@ env:
 - Chainguard Libraries mirrors npm packages with patched dependencies. Package names and APIs are identical — no code changes required.
 - Add `.npmrc` to `.gitignore` if it contains literal tokens (prefer env var interpolation instead).
 - Packages not yet in Chainguard Libraries will not resolve from this registry — configure a fallback or check with Chainguard for coverage.
-- Token refresh: re-run `chainctl auth configure-npm` (or `chainctl auth pull-token create --repository=javascript`) when the current token expires. The session token lasts under an hour; a pull token from `--pull-token` lasts 30 days by default, and `--ttl` changes it (up to `8760h`).
+- Token refresh: run `chainctl libraries token javascript` when the current token expires.
