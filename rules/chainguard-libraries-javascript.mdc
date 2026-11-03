@@ -41,4 +41,4 @@ Popular packages available through Chainguard Libraries include:
 
 - Prefer `^` (caret) ranges over `*` or `latest` to avoid unexpected major upgrades
 - Run `npm audit` against the Chainguard registry — results will reflect Chainguard's patched versions
-- Do not commit `.npmrc` files containing literal tokens; use `${CHAINGUARD_LIBRARIES_JS_TOKEN}` env var interpolation
+- Do not commit `.npmrc` files containing literal tokens; use `${CHAINGUARD_LIBRARIES_JS_AUTH}` env var interpolation
