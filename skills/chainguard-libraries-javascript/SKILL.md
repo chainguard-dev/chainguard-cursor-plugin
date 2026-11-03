@@ -45,30 +45,30 @@ Set the Chainguard registry and auth token:
 
 ```bash
 # Configure the registry endpoint
-npm config set registry https://libraries.cgr.dev/js/
+npm config set registry https://libraries.cgr.dev/javascript/
 
 # Set the auth token
-npm config set //libraries.cgr.dev/js/:_authToken ${CHAINGUARD_LIBRARIES_JS_TOKEN}
+npm config set //libraries.cgr.dev/javascript/:_authToken ${CHAINGUARD_LIBRARIES_JS_TOKEN}
 ```
 
 Or add a `.npmrc` file to your project root (do NOT commit the token — use an env var):
 
 ```ini
-registry=https://libraries.cgr.dev/js/
-//libraries.cgr.dev/js/:_authToken=${CHAINGUARD_LIBRARIES_JS_TOKEN}
+registry=https://libraries.cgr.dev/javascript/
+//libraries.cgr.dev/javascript/:_authToken=${CHAINGUARD_LIBRARIES_JS_TOKEN}
 ```
 
 ## Step 3: Configure Yarn (v1 / Classic)
 
 ```bash
-yarn config set registry https://libraries.cgr.dev/js/
+yarn config set registry https://libraries.cgr.dev/javascript/
 ```
 
 Add to `.yarnrc`:
 
 ```
-registry "https://libraries.cgr.dev/js/"
-//libraries.cgr.dev/js/:_authToken ${CHAINGUARD_LIBRARIES_JS_TOKEN}
+registry "https://libraries.cgr.dev/javascript/"
+//libraries.cgr.dev/javascript/:_authToken ${CHAINGUARD_LIBRARIES_JS_TOKEN}
 ```
 
 ## Step 4: Configure Yarn (v2+ / Berry) or pnpm
@@ -76,15 +76,15 @@ registry "https://libraries.cgr.dev/js/"
 Add to `.yarnrc.yml`:
 
 ```yaml
-npmRegistryServer: "https://libraries.cgr.dev/js/"
+npmRegistryServer: "https://libraries.cgr.dev/javascript/"
 npmAuthToken: "${CHAINGUARD_LIBRARIES_JS_TOKEN}"
 ```
 
 Add to `.npmrc` for pnpm:
 
 ```ini
-registry=https://libraries.cgr.dev/js/
-//libraries.cgr.dev/js/:_authToken=${CHAINGUARD_LIBRARIES_JS_TOKEN}
+registry=https://libraries.cgr.dev/javascript/
+//libraries.cgr.dev/javascript/:_authToken=${CHAINGUARD_LIBRARIES_JS_TOKEN}
 ```
 
 ## Step 5: Verify
