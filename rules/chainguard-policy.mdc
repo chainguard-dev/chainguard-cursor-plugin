@@ -32,7 +32,8 @@ Fetch the SBOM attestation for any Chainguard image:
 ```bash
 cosign download attestation \
   --predicate-type https://spdx.dev/Document \
-  cgr.dev/chainguard/<image>@sha256:<digest> | jq -r .payload | base64 -d | jq .
+  cgr.dev/chainguard/<image>@sha256:<digest> \
+  | jq -es 'map((.dsseEnvelope.payload // .payload) | @base64d | fromjson) | first // error("no SBOM attestation")'
 ```
 
 ## Policy Enforcement
